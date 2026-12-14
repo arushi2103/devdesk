@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=none
+
+services:  
+  postgres:
+    image: pgvector/pgvector:pg17-bookworm
+    container_name: devdesk-postgres
+    environment:
+      POSTGRES_DB: devdesk
+      POSTGRES_USER: devdesk
+      POSTGRES_PASSWORD: devdesk_local
+    ports:
+      - "5432:5432"
+    volumes:
+      - devdesk_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devdesk -d devdesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  devdesk_postgres_data:
