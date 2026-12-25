@@ -263,22 +263,26 @@ This is the intended organization. Inspect the repository before creating or mov
 
 ## 9. Current Implementation Status
 
-The following foundation has been established:
+The following implementation status has been established:
 
 - Git repository initialized and hosted on GitHub.
 - Backend Spring Boot application created.
 - PostgreSQL 17 running through Docker Compose.
 - pgvector extension installed.
 - Flyway configured.
-- Database migrations V1–V5 successfully applied.
-- Initial database tables created:
+- Database migrations V1–V11 successfully implemented and validated against PostgreSQL 17.
+- The current nine core database tables are:
   - users
+  - organizations
+  - organization_members
   - workspaces
+  - workspace_members
   - documents
+  - document_versions
   - ingestion_jobs
   - document_chunks
+- Logical documents and uploaded document versions are represented separately. Ingestion jobs and chunks reference document versions.
 - The backend application has been started successfully.
-- No application data is currently expected in the database.
 
 AI provider integration has been deferred. The core database and backend architecture should be established before adding external AI API dependencies.
 
@@ -288,15 +292,17 @@ Codex must inspect the actual repository and database before assuming this statu
 
 ### Phase 1 — Foundation
 
-Status: Initial foundation established.
+Status: Complete.
 
 - Backend project setup
 - PostgreSQL and Docker Compose
 - pgvector installation
 - Flyway setup
-- Initial migrations V1–V5
+- Initial database foundation migrations V1–V5
 
 ### Phase 2 — Multi-Tenant Database Architecture
+
+Status: Complete.
 
 - V6: Organizations and organization members
 - V7: Associate workspaces with organizations
@@ -304,16 +310,22 @@ Status: Initial foundation established.
 
 ### Phase 3 — Document Versioning
 
+Status: Complete.
+
 - V9: Document versions
 - V10: Associate ingestion jobs with document versions
 - V11: Associate document chunks with document versions
 
 ### Phase 4 — Conversations and Citations
 
-- V12: Conversations and messages
-- V13: Message citations
+Status: V12 is next; V13 remains planned.
+
+- V12: Conversations and messages (next migration)
+- V13: Message citations (planned)
 
 ### Phase 5 — AI Usage Tracking
+
+Status: Planned.
 
 - V14: AI usage logs
 - V15: Final indexes, constraints, and schema safeguards

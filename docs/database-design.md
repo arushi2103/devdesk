@@ -20,7 +20,7 @@ All schema changes must be implemented through Flyway migrations.
 
 ## 2. Existing Database State
 
-The following migrations have already been applied successfully:
+Flyway migrations V1–V11 have been successfully implemented and validated against PostgreSQL 17. The current implemented schema contains nine core application tables:
 
 | Migration | Purpose |
 |---|---|
@@ -29,22 +29,32 @@ The following migrations have already been applied successfully:
 | V3 | Create documents |
 | V4 | Create ingestion jobs |
 | V5 | Create document chunks |
+| V6 | Create organizations and organization members |
+| V7 | Associate workspaces with organizations and introduce workspace-level metadata |
+| V8 | Create workspace members |
+| V9 | Create document versions and migrate file metadata from documents |
+| V10 | Associate ingestion jobs with document versions |
+| V11 | Associate document chunks with document versions |
 
 The current application tables are:
 
 1. users
-2. workspaces
-3. documents
-4. ingestion_jobs
-5. document_chunks
+2. organizations
+3. organization_members
+4. workspaces
+5. workspace_members
+6. documents
+7. document_versions
+8. ingestion_jobs
+9. document_chunks
 
 Flyway also maintains `flyway_schema_history`.
 
 ### Important migration rule
 
-Do not modify V1–V5. They are already applied.
+Do not modify V1–V11. They are implemented and applied.
 
-All subsequent schema changes must use new sequential migration files, beginning with V6.
+All subsequent schema changes must use new sequential migration files, beginning with V12.
 
 Do not reset the database or delete Docker volumes to implement the new design.
 
@@ -101,7 +111,19 @@ users / organizations / workspaces / messages
                    ai_usage_logs
 ```
 
-The relationships above are conceptual. Exact foreign keys and deletion actions must be implemented in the migration files.
+The relationships above are conceptual. The approved target architecture contains 13 application tables; the nine listed in Section 2 are implemented today, while conversations, messages, message_citations, and ai_usage_logs remain planned. Exact foreign keys and deletion actions are defined by the migration files.
+
+### 4.1 Implemented foreign-key deletion behavior (V1–V11)
+
+The current schema uses these deletion actions:
+
+- Organization creator, organization membership, workspace organization, and workspace creator references use `RESTRICT`.
+- Workspace membership rows cascade when their workspace or user is deleted; `added_by_user_id` is set to `NULL` when that user is deleted.
+- Documents cascade when their workspace is deleted; their `created_by_user_id` is set to `NULL` when that user is deleted.
+- Document versions cascade when their logical document is deleted; their `uploaded_by` is set to `NULL` when that user is deleted.
+- Ingestion jobs and document chunks reference document versions with `RESTRICT`, preventing a version from being deleted while those records remain.
+
+These are the deletion actions present in the implemented migrations. They do not by themselves implement every retention preference described in Section 12; application behavior and any later approved schema changes must account for that distinction.
 
 ## 5. User and Organization Model
 
@@ -503,19 +525,19 @@ Exact soft-delete or archival fields should be finalized before the relevant mig
 
 The approved migration sequence is:
 
-| Migration | Scope |
-|---|---|
-| V1–V5 | Existing foundation; already applied |
-| V6 | Create organizations and organization_members |
-| V7 | Associate workspaces with organizations and introduce workspace-level metadata |
-| V8 | Create workspace_members |
-| V9 | Create document_versions and migrate document file metadata |
-| V10 | Associate ingestion_jobs with document_versions |
-| V11 | Associate document_chunks with document_versions |
-| V12 | Create conversations and messages |
-| V13 | Create message_citations |
-| V14 | Create ai_usage_logs |
-| V15 | Add final indexes, constraints, and schema safeguards |
+| Migration | Scope | Status |
+|---|---|---|
+| V1–V5 | Initial database foundation | Implemented and validated |
+| V6 | Create organizations and organization_members | Implemented and validated |
+| V7 | Associate workspaces with organizations and introduce workspace-level metadata | Implemented and validated |
+| V8 | Create workspace_members | Implemented and validated |
+| V9 | Create document_versions and migrate document file metadata | Implemented and validated |
+| V10 | Associate ingestion_jobs with document_versions | Implemented and validated |
+| V11 | Associate document_chunks with document_versions | Implemented and validated |
+| V12 | Create conversations and messages | Next |
+| V13 | Create message_citations | Planned |
+| V14 | Create ai_usage_logs | Planned |
+| V15 | Add final indexes, constraints, and schema safeguards | Planned |
 
 ### Migration requirements
 
@@ -577,6 +599,6 @@ After a migration:
 
 This document records the approved target database design.
 
-The current database is only at V1–V5. The target schema has not yet been fully implemented.
+The approved target architecture remains 13 application tables. V1–V11 are implemented and validated, providing the nine core tables listed in Section 2. Conversations and messages, citations, and AI usage tracking are not yet implemented.
 
-The next implementation task is **V6 — Create organizations and organization_members**.
+The next migration is **V12 — Create conversations and messages**.
