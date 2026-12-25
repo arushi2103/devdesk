@@ -270,8 +270,8 @@ The following implementation status has been established:
 - PostgreSQL 17 running through Docker Compose.
 - pgvector extension installed.
 - Flyway configured.
-- Database migrations V1–V11 successfully implemented and validated against PostgreSQL 17.
-- The current nine core database tables are:
+- Database migrations V1-V12 successfully implemented and validated against PostgreSQL 17.
+- The currently implemented schema contains 11 application tables, while the approved target architecture still contains 13:
   - users
   - organizations
   - organization_members
@@ -281,6 +281,10 @@ The following implementation status has been established:
   - document_versions
   - ingestion_jobs
   - document_chunks
+  - conversations
+  - messages
+- message_citations and ai_usage_logs remain planned and are not implemented.
+- V12 created the conversation and message database structures. Conversation privacy and organization/workspace authorization still require backend enforcement; they are not implemented by V12.
 - Logical documents and uploaded document versions are represented separately. Ingestion jobs and chunks reference document versions.
 - The backend application has been started successfully.
 
@@ -298,7 +302,7 @@ Status: Complete.
 - PostgreSQL and Docker Compose
 - pgvector installation
 - Flyway setup
-- Initial database foundation migrations V1–V5
+- Initial database foundation migrations V1-V5
 
 ### Phase 2 — Multi-Tenant Database Architecture
 
@@ -318,12 +322,12 @@ Status: Complete.
 
 ### Phase 4 — Conversations and Citations
 
-Status: V12 is next; V13 remains planned.
+Status: V12 complete; V13 is next.
 
-- V12: Conversations and messages (next migration)
-- V13: Message citations (planned)
+- V12: Conversations and messages (complete)
+- V13: Message citations (next)
 
-### Phase 5 — AI Usage Tracking
+### Phase 5 — AI Usage Tracking and Database Safeguards
 
 Status: Planned.
 
