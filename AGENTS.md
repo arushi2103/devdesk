@@ -62,14 +62,14 @@ Inspect the actual repository before relying on this structure. Do not assume th
 
 - PostgreSQL 17 with pgvector is the primary database.
 - Flyway is the source of truth for database schema changes.
-- Never hardcode the latest migration version in this file.
-- Before database work, inspect the migration filenames and live Flyway schema history, then determine the next migration version dynamically.
+- Never hardcode a current or next Flyway migration version as a standing rule in `AGENTS.md`.
+- Project documentation may record verified migration status, but before any database change inspect migration filenames and live Flyway schema history and determine the current and next versions dynamically; documentation is not the source of truth for that decision.
 - Never modify a previously applied migration.
-- Implement one migration at a time through a new, sequential Flyway migration file.
-- Follow the inspect → propose → review → approve → implement → validate workflow for database changes.
+- Implement and validate one migration at a time through a new, sequential Flyway migration file.
+- Follow the inspect → propose → review → explicit approval → implement → validate workflow for database changes. Do not create or apply a migration before approval.
 - After each successfully validated migration, update `docs/database-design.md` and `docs/project-blueprint.md`.
 - Keep migration implementation and documentation updates in separate commits.
-- Distinguish the approved target architecture from the implemented database schema. Treat live schema and migration files as the source of truth for implementation status.
+- Project documentation must distinguish implemented database schema and application features from approved or planned functionality. Treat migration files and live schema as the source of truth for database implementation status, and inspect the actual code before claiming application functionality is implemented.
 - The approved target architecture contains 13 application tables.
 - Read `docs/database-design.md` before making database changes.
 - Preserve existing data and schema unless a migration explicitly and safely changes them.

@@ -272,8 +272,8 @@ The following implementation status has been established:
 - PostgreSQL 17 running through Docker Compose.
 - pgvector extension installed.
 - Flyway configured.
-- Database migrations V1-V13 successfully implemented and validated against PostgreSQL 17.12.
-- The currently implemented schema contains 12 of the 13 application tables in the approved target architecture:
+- Database migrations V1-V14 successfully implemented and validated against PostgreSQL 17.12.
+- The implemented schema contains all 13 application tables in the approved target architecture:
   - users
   - organizations
   - organization_members
@@ -285,11 +285,12 @@ The following implementation status has been established:
   - document_chunks
   - conversations
   - messages
-- message_citations
-- `ai_usage_logs` is the only remaining target table and is planned for V14.
+  - message_citations
+  - ai_usage_logs
 - V12 created the conversation and message database structures. Conversation privacy and organization/workspace authorization still require backend enforcement; they are not implemented by V12.
 - V13 created the message citation database structure. Assistant-only citation validation, same-workspace citation validation, and organization/workspace authorization remain backend responsibilities and are not implemented.
 - Logical documents and uploaded document versions are represented separately. Ingestion jobs and chunks reference document versions.
+- The database foundation, multi-tenant schema, document versioning and ingestion relationships, conversation/message/citation schema, and AI usage-log table are implemented. Document ingestion services, vector retrieval, AI provider integration, and application usage collection are not implied by these tables and remain unimplemented unless confirmed in the application code.
 - The backend application has been started successfully.
 - The RAG retrieval engine and AI answer generation have not yet been implemented.
 
@@ -330,10 +331,10 @@ Status: Complete.
 
 ### Phase 5 — AI Usage Tracking and Database Safeguards
 
-Status: V14 is next; final database safeguards remain planned.
+Status: AI usage tracking schema complete; V15 final database review remains.
 
-- V14: AI usage logs (next)
-- V15: Final indexes, constraints, and schema safeguards
+- V14: AI usage logs (implemented and validated; table only)
+- V15: Final schema review, indexes, constraints, and safeguards (planned; next)
 
 ### Phase 6 — Backend Features
 
@@ -343,7 +344,7 @@ Status: V14 is next; final database safeguards remain planned.
 - Ingestion job management
 - Document extraction and chunking
 
-### Phase 7 — RAG Implementation
+### Phase 7 — RAG Implementation and Usage Collection
 
 - Embedding provider integration
 - Embedding generation
@@ -351,7 +352,7 @@ Status: V14 is next; final database safeguards remain planned.
 - Context construction
 - LLM response generation
 - Citation generation and validation
-- AI usage tracking
+- Application AI usage collection and reporting
 
 ### Phase 8 — Frontend and Product Integration
 
