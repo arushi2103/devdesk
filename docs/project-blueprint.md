@@ -103,7 +103,7 @@ Conversation visibility is private to its creator. A user can access or continue
 
 ### 3.6 Citations
 
-Generated answers should reference the exact document chunks used to construct the answer.
+Generated answers should reference the exact document chunks used to construct the answer. V13 provides the `message_citations` table for storing those chunk references against assistant messages.
 
 A citation must identify the source chunk, rather than simply pointing to a logical document.
 
@@ -195,6 +195,8 @@ Each assistant response can contain multiple citations. Every citation points to
 
 This allows users to trace an answer to the information that was actually retrieved.
 
+V13 implements the database relationship through `message_citations`. The retrieval engine, AI answer generation, citation selection, and Spring Boot authorization services are not implemented by this schema change.
+
 ## 6. Planned Application Modules
 
 The backend should be developed around clear functional modules:
@@ -270,8 +272,8 @@ The following implementation status has been established:
 - PostgreSQL 17 running through Docker Compose.
 - pgvector extension installed.
 - Flyway configured.
-- Database migrations V1-V12 successfully implemented and validated against PostgreSQL 17.
-- The currently implemented schema contains 11 application tables, while the approved target architecture still contains 13:
+- Database migrations V1-V13 successfully implemented and validated against PostgreSQL 17.12.
+- The currently implemented schema contains 12 of the 13 application tables in the approved target architecture:
   - users
   - organizations
   - organization_members
@@ -283,10 +285,13 @@ The following implementation status has been established:
   - document_chunks
   - conversations
   - messages
-- message_citations and ai_usage_logs remain planned and are not implemented.
+- message_citations
+- `ai_usage_logs` is the only remaining target table and is planned for V14.
 - V12 created the conversation and message database structures. Conversation privacy and organization/workspace authorization still require backend enforcement; they are not implemented by V12.
+- V13 created the message citation database structure. Assistant-only citation validation, same-workspace citation validation, and organization/workspace authorization remain backend responsibilities and are not implemented.
 - Logical documents and uploaded document versions are represented separately. Ingestion jobs and chunks reference document versions.
 - The backend application has been started successfully.
+- The RAG retrieval engine and AI answer generation have not yet been implemented.
 
 AI provider integration has been deferred. The core database and backend architecture should be established before adding external AI API dependencies.
 
@@ -302,36 +307,32 @@ Status: Complete.
 - PostgreSQL and Docker Compose
 - pgvector installation
 - Flyway setup
-- Initial database foundation migrations V1-V5
+- V1–V5: Initial database foundation
 
 ### Phase 2 — Multi-Tenant Database Architecture
 
 Status: Complete.
 
-- V6: Organizations and organization members
-- V7: Associate workspaces with organizations
-- V8: Workspace members and roles
+- V6–V8: Multi-tenant architecture
 
 ### Phase 3 — Document Versioning
 
 Status: Complete.
 
-- V9: Document versions
-- V10: Associate ingestion jobs with document versions
-- V11: Associate document chunks with document versions
+- V9–V11: Document versioning and ingestion foundation
 
 ### Phase 4 — Conversations and Citations
 
-Status: V12 complete; V13 is next.
+Status: Complete.
 
 - V12: Conversations and messages (complete)
-- V13: Message citations (next)
+- V13: Message citations (complete)
 
 ### Phase 5 — AI Usage Tracking and Database Safeguards
 
-Status: Planned.
+Status: V14 is next; final database safeguards remain planned.
 
-- V14: AI usage logs
+- V14: AI usage logs (next)
 - V15: Final indexes, constraints, and schema safeguards
 
 ### Phase 6 — Backend Features

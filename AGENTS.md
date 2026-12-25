@@ -62,10 +62,14 @@ Inspect the actual repository before relying on this structure. Do not assume th
 
 - PostgreSQL 17 with pgvector is the primary database.
 - Flyway is the source of truth for database schema changes.
-- Existing migrations V1–V5 have already been applied.
-- Never modify an already-applied migration.
-- Introduce schema changes through new, sequential Flyway migration files.
-- The next migration is V6.
+- Never hardcode the latest migration version in this file.
+- Before database work, inspect the migration filenames and live Flyway schema history, then determine the next migration version dynamically.
+- Never modify a previously applied migration.
+- Implement one migration at a time through a new, sequential Flyway migration file.
+- Follow the inspect → propose → review → approve → implement → validate workflow for database changes.
+- After each successfully validated migration, update `docs/database-design.md` and `docs/project-blueprint.md`.
+- Keep migration implementation and documentation updates in separate commits.
+- Distinguish the approved target architecture from the implemented database schema. Treat live schema and migration files as the source of truth for implementation status.
 - The approved target architecture contains 13 application tables.
 - Read `docs/database-design.md` before making database changes.
 - Preserve existing data and schema unless a migration explicitly and safely changes them.
@@ -111,7 +115,7 @@ Before implementing a task:
 1. Read the relevant documentation.
 2. Inspect the existing source code and repository structure.
 3. Inspect related migrations, entities, repositories, services, and tests.
-4. Explain the proposed implementation and any important decisions.
+4. For database changes, present a proposal and wait for explicit review and approval before implementation.
 5. Identify possible compatibility or data migration risks.
 
 While implementing:
@@ -152,6 +156,6 @@ Avoid overwhelming explanations of unrelated topics. Explain concepts in the con
 - Do not make the application dependent on a paid AI API during database and core backend development.
 - Do not commit secrets or local environment files.
 - Do not modify existing Docker volumes or reset the database.
-- Do not edit migrations V1–V5.
+- Never edit a previously applied migration; add schema changes through the next sequential migration.
 - Keep the approved architecture documented in `docs/project-blueprint.md` and `docs/database-design.md`.
 - When implementation requirements conflict with documentation, identify the conflict and explain it before changing the design.

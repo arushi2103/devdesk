@@ -20,7 +20,7 @@ All schema changes must be implemented through Flyway migrations.
 
 ## 2. Existing Database State
 
-Flyway migrations V1-V12 have been successfully implemented and validated against PostgreSQL 17. The current implemented schema contains 11 application tables. The approved target architecture remains 13 application tables; message_citations and ai_usage_logs are planned.
+Flyway migrations V1-V13 have been successfully implemented and validated against PostgreSQL 17.12. The current implemented schema contains 12 application tables. The approved target architecture remains 13 application tables; `ai_usage_logs` is the only target table still planned. V14 is the next migration.
 
 | Migration | Purpose |
 |---|---|
@@ -36,8 +36,9 @@ Flyway migrations V1-V12 have been successfully implemented and validated agains
 | V10 | Associate ingestion jobs with document versions |
 | V11 | Associate document chunks with document versions |
 | V12 | Create conversations and messages |
+| V13 | Create message citations |
 
-The 11 currently implemented application tables are:
+The 12 currently implemented application tables are:
 
 1. users
 2. organizations
@@ -50,14 +51,15 @@ The 11 currently implemented application tables are:
 9. document_chunks
 10. conversations
 11. messages
+12. message_citations
 
-`message_citations` and `ai_usage_logs` are part of the approved target architecture but are not implemented. V13, which will create message citations, is the next migration. Flyway also maintains `flyway_schema_history`.
+`ai_usage_logs` is the only approved target table not yet implemented. Flyway also maintains `flyway_schema_history`, which is not an application table.
 
 ### Important migration rule
 
-Do not modify V1–V12. They are implemented and applied.
+Do not modify V1–V13. They are implemented and applied.
 
-All subsequent schema changes must use new sequential migration files, beginning with V13.
+The next migration is V14. Determine migration sequence from the migration files and live Flyway schema history before database work; use a new sequential migration file for each approved change.
 
 Do not reset the database or delete Docker volumes to implement the new design.
 
@@ -114,9 +116,9 @@ users / organizations / workspaces / messages
                    ai_usage_logs
 ```
 
-The relationships above are conceptual. The approved target architecture contains 13 application tables. Eleven tables are currently implemented; message_citations and ai_usage_logs remain planned. Exact implemented foreign keys and deletion actions are defined by V1-V12.
+The relationships above are conceptual. The approved target architecture contains 13 application tables. Twelve tables are currently implemented; only `ai_usage_logs` remains planned. Exact implemented foreign keys and deletion actions are defined by V1-V13.
 
-### 4.1 Implemented foreign-key deletion behavior (V1-V12)
+### 4.1 Implemented foreign-key deletion behavior (V1-V13)
 
 The current schema uses these deletion actions:
 
@@ -128,8 +130,10 @@ The current schema uses these deletion actions:
 - `conversations.workspace_id` references workspaces with `RESTRICT`.
 - `conversations.user_id` references users with `RESTRICT`.
 - Messages cascade when their conversation is deleted through `messages.conversation_id ON DELETE CASCADE`.
+- Message citations cascade when their message is deleted through `message_citations.message_id ON DELETE CASCADE`.
+- Cited document chunks cannot be deleted while referenced because `message_citations.document_chunk_id` uses `ON DELETE RESTRICT`.
 
-These are the deletion actions present in the implemented migrations. They do not by themselves implement every retention preference described in Section 12. In particular, the existing `documents.workspace_id ON DELETE CASCADE` allows document records to be deleted with a workspace, so the complete workspace and document retention policy is not yet implemented. Application behavior and any later approved schema changes must account for that distinction.
+These are the deletion actions present in the implemented migrations. They do not by themselves implement every retention preference described in Section 12. Workspace membership rows and documents currently cascade from workspace deletion, but conversations reference workspaces with `RESTRICT`. Document versions cascade from logical documents, while ingestion jobs and chunks protect versions through `RESTRICT`; citations further protect cited chunks. These restrictions can block permanent deletion even when a parent relationship uses `CASCADE`. The database behavior is not a complete application-level archival or deletion workflow. Application-layer retention behavior remains unresolved and must account for these relationships.
 
 ## 5. User and Organization Model
 
@@ -442,26 +446,34 @@ A conversation can contain multiple messages. Deleting a conversation deletes it
 
 Stores the document chunks referenced by an assistant message.
 
-Expected fields:
+V13 implements these fields:
 
-- id — UUID primary key
-- message_id
-- document_chunk_id
-- citation_index
-- score
-- created_at
+- `id` — UUID primary key, generated by `gen_random_uuid()`
+- `message_id` — required UUID foreign key to `messages(id)`
+- `document_chunk_id` — required UUID foreign key to `document_chunks(id)`
+- `citation_index` — required INTEGER, 1-based
+- `score` — nullable DOUBLE PRECISION
+- `created_at` — required TIMESTAMPTZ, default `NOW()`
 
-Rules:
+Database-enforced constraints and behavior:
 
-- One assistant message can have multiple citations.
-- Citations should have a stable ordering through citation_index.
-- A message must not cite the same chunk multiple times.
-- The citation must reference the exact document chunk used during retrieval.
-- The cited chunk must belong to the same workspace as the conversation.
-- Only assistant messages should have citations.
-- The score, when used as a normalized similarity/relevance value, must be between 0 and 1.
+- `message_id` references `messages` with `ON DELETE CASCADE`.
+- `document_chunk_id` references `document_chunks` with `ON DELETE RESTRICT`.
+- Unique `(message_id, document_chunk_id)` prevents citing the same chunk more than once per message.
+- Unique `(message_id, citation_index)` prevents duplicate citation positions per message. Citation indexes may have gaps.
+- `citation_index >= 1`.
+- `score IS NULL OR score BETWEEN 0 AND 1`.
+- An index on `document_chunk_id` supports lookup by cited chunk.
 
-The same-workspace and assistant-message rules require backend validation. Consider stronger database constraints where practical.
+`score` is an optional normalized relevance score. It is not necessarily a probability and is not a raw vector similarity or distance value.
+
+Application responsibilities, not enforced by V13:
+
+- Only `ASSISTANT` messages may receive citations.
+- A cited chunk must belong to the same workspace as the conversation containing the message.
+- Organization and workspace authorization must be validated.
+
+These application-level checks are required but are not yet implemented by V13. V13 stores exact chunk references; it does not implement retrieval, citation selection, or answer generation.
 
 ## 11. AI Usage Tracking
 
@@ -524,20 +536,18 @@ The approved migration sequence and current status are:
 | Migration | Scope | Status |
 |---|---|---|
 | V1–V5 | Initial database foundation | Implemented |
-| V6 | Organizations and organization_members | Implemented |
-| V7 | Workspace organization relationships | Implemented |
-| V8 | Workspace memberships | Implemented |
-| V9 | Document versioning | Implemented |
+| V6–V8 | Multi-tenant architecture | Implemented |
+| V9 | Document versions | Implemented |
 | V10 | Version-aware ingestion jobs | Implemented |
 | V11 | Version-aware document chunks | Implemented |
 | V12 | Conversations and messages | Implemented |
-| V13 | Message citations | Next |
-| V14 | AI usage logs | Planned |
+| V13 | Message citations | Implemented |
+| V14 | AI usage logs | Next |
 | V15 | Add final indexes, constraints, and schema safeguards | Planned |
 
 ### Migration requirements
 
-- Preserve V1–V5 exactly.
+- Never modify any previously applied migration.
 - Do not reset PostgreSQL or remove Docker volumes.
 - Apply migrations sequentially.
 - Inspect the current schema before each migration.
@@ -593,6 +603,6 @@ After a migration:
 
 ## 16. Design Status
 
-This document records both the approved target database design and the implemented schema. The approved target architecture remains 13 application tables. V1-V12 are implemented and validated, providing the 11 application tables listed in Section 2. `message_citations` and `ai_usage_logs` are not implemented yet. Backend authorization for private conversations is also not implemented by V12; the migration supplies the necessary database relationships only.
+This document records both the approved target database design and the implemented schema. The approved target architecture remains 13 application tables. V1-V13 are implemented and validated, providing the 12 application tables listed in Section 2. `ai_usage_logs` is the only target table not implemented. Backend authorization for private conversations, assistant-only citation validation, and same-workspace citation validation are not implemented by these migrations; the schema supplies database relationships and constraints only.
 
-The next migration is V13 - Create message citations.
+The next migration is V14 - Create AI usage logs.
