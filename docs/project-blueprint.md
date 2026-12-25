@@ -265,14 +265,29 @@ This is the intended organization. Inspect the repository before creating or mov
 
 ## 9. Current Implementation Status
 
-The following implementation status has been established:
+### Database milestone: foundation complete
+
+DevDesk database foundation:
+
+- 15 successful Flyway migrations (V1–V15), validated against PostgreSQL 17.12.
+- 13 application tables.
+- PostgreSQL 17 and pgvector.
+- 44 indexes, including primary-key, unique, and Flyway indexes.
+- Application data currently empty.
+- Ready for the next phase of backend application development.
+
+Indexes and safeguards are implemented schema structures. Since the application tables are empty and retrieval queries do not yet exist, index creation is not evidence of a measured performance optimization. Vector indexing is deferred until retrieval queries and performance testing exist.
+
+The database foundation is complete, but application-layer features are not necessarily implemented. Database structures below must not be read as evidence that their associated services, APIs, workers, or provider integrations exist.
+
+### Verified implementation status
 
 - Git repository initialized and hosted on GitHub.
 - Backend Spring Boot application created.
 - PostgreSQL 17 running through Docker Compose.
 - pgvector extension installed.
 - Flyway configured.
-- Database migrations V1-V14 successfully implemented and validated against PostgreSQL 17.12.
+- Database migrations V1–V15 successfully implemented and validated against PostgreSQL 17.12.
 - The implemented schema contains all 13 application tables in the approved target architecture:
   - users
   - organizations
@@ -290,7 +305,8 @@ The following implementation status has been established:
 - V12 created the conversation and message database structures. Conversation privacy and organization/workspace authorization still require backend enforcement; they are not implemented by V12.
 - V13 created the message citation database structure. Assistant-only citation validation, same-workspace citation validation, and organization/workspace authorization remain backend responsibilities and are not implemented.
 - Logical documents and uploaded document versions are represented separately. Ingestion jobs and chunks reference document versions.
-- The database foundation, multi-tenant schema, document versioning and ingestion relationships, conversation/message/citation schema, and AI usage-log table are implemented. Document ingestion services, vector retrieval, AI provider integration, and application usage collection are not implied by these tables and remain unimplemented unless confirmed in the application code.
+- The following database work is complete: database foundation; multi-tenant database architecture; document versioning; version-aware ingestion and chunk relationships; conversations and messages; message citation structures; AI usage tracking structures; final database indexes and integrity safeguards.
+- Authentication and authorization services, organization/workspace APIs, document upload and file storage, document extraction and ingestion workers, embedding generation, vector retrieval, RAG question answering, AI provider integration, and token and cost collection are not marked complete by the database migrations. Confirm each against application code before claiming implementation.
 - The backend application has been started successfully.
 - The RAG retrieval engine and AI answer generation have not yet been implemented.
 
@@ -300,7 +316,7 @@ Codex must inspect the actual repository and database before assuming this statu
 
 ## 10. Implementation Roadmap
 
-### Phase 1 — Foundation
+### Phase 1 — Database foundation and core schema
 
 Status: Complete.
 
@@ -329,32 +345,42 @@ Status: Complete.
 - V12: Conversations and messages (complete)
 - V13: Message citations (complete)
 
-### Phase 5 — AI Usage Tracking and Database Safeguards
+### Phase 5 — AI usage tracking and database safeguards
 
-Status: AI usage tracking schema complete; V15 final database review remains.
+Status: Complete (database structures only).
 
 - V14: AI usage logs (implemented and validated; table only)
-- V15: Final schema review, indexes, constraints, and safeguards (planned; next)
+- V15: Final database indexes, metadata integrity constraint, and safeguards (implemented and validated)
 
-### Phase 6 — Backend Features
+The database roadmap is complete through V15. The application roadmap below remains future work and must be verified against code as it is delivered.
 
-- Authentication and authorization
+### Phase 6 — Backend application features
+
+Status: Planned / not established by database migrations.
+
+- Authentication and authorization services
 - Organization and workspace APIs
-- Document upload and version management
-- Ingestion job management
+- Document upload, file storage, and version management
+- Ingestion job services and workers
 - Document extraction and chunking
+- Conversation and message APIs
+- Citation validation and access checks
 
-### Phase 7 — RAG Implementation and Usage Collection
+### Phase 7 — RAG implementation and usage collection
 
-- Embedding provider integration
+Status: Planned / not established by database migrations.
+
+- AI provider integration
 - Embedding generation
 - Vector similarity search
 - Context construction
 - LLM response generation
 - Citation generation and validation
-- Application AI usage collection and reporting
+- Token and cost collection, application usage reporting
 
-### Phase 8 — Frontend and Product Integration
+### Phase 8 — Frontend and product integration
+
+Status: Planned.
 
 - Workspace management UI
 - Document management UI

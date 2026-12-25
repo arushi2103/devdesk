@@ -20,7 +20,7 @@ All schema changes must be implemented through Flyway migrations.
 
 ## 2. Existing Database State
 
-Flyway migrations V1-V14 have been successfully implemented and validated against PostgreSQL 17.12. The current implemented schema contains all 13 approved application tables. V15 remains planned for the final schema review, indexes, constraints, and safeguards. Database tables do not imply that corresponding application services or integrations have been implemented.
+Flyway migrations V1–V15 have been successfully implemented and validated against PostgreSQL 17.12. The implemented schema contains all 13 approved application tables. The live database has 44 indexes, counting application-table indexes and Flyway's two history indexes. Application data is currently empty. Database tables do not imply that corresponding application services or integrations have been implemented.
 
 | Migration | Purpose |
 |---|---|
@@ -38,6 +38,7 @@ Flyway migrations V1-V14 have been successfully implemented and validated agains
 | V12 | Create conversations and messages |
 | V13 | Create message citations |
 | V14 | Create AI usage logs |
+| V15 | Add final indexes and integrity safeguards |
 
 The 13 currently implemented application tables are:
 
@@ -118,13 +119,13 @@ users / organizations / workspaces / messages
                    ai_usage_logs
 ```
 
-The relationships above are conceptual. The approved target architecture contains 13 application tables, all implemented by V1–V14. Exact implemented foreign keys and deletion actions are defined by V1–V14.
+The relationships above are conceptual. The approved target architecture contains 13 application tables, all implemented by V1–V15. Exact implemented foreign keys and deletion actions are defined by V1–V14; V15 adds indexes and a check constraint without changing foreign-key deletion behavior.
 
-### 4.1 Implemented foreign-key deletion behavior (V1-V13)
+### 4.1 Implemented foreign-key deletion behavior (V1–V14)
 
 The current schema uses these deletion actions:
 
-- Organization creator, organization membership, workspace organization, and workspace creator references use `RESTRICT`.
+- Organization creator, organization membership, workspace organization, and workspace creator references use `RESTRICT`. In particular, `organization_members.user_id` and `organization_members.added_by_user_id` are both `NOT NULL` and use `ON DELETE RESTRICT` (V6). This is the implemented behavior; the earlier intended nullable/`ON DELETE SET NULL` design for these two references was not implemented.
 - Workspace membership rows cascade when their workspace or user is deleted; `added_by_user_id` is set to `NULL` when that user is deleted.
 - Documents cascade when their workspace is deleted; their `created_by_user_id` is set to `NULL` when that user is deleted.
 - Document versions cascade when their logical document is deleted; their `uploaded_by` is set to `NULL` when that user is deleted.
@@ -402,6 +403,7 @@ Constraints:
 - Unique document_version_id and chunk_index combination.
 - Each chunk belongs to a specific document version.
 - Metadata is stored using JSONB.
+- `chk_document_chunks_metadata_object` (V15) requires `jsonb_typeof(metadata) = 'object'`; each chunk's metadata value must be a JSON object. Arrays, scalars, and JSON `null` are rejected.
 - The embedding column uses pgvector.
 
 The current embedding dimension is planned as 1536, compatible with the intended `text-embedding-3-small` embedding model.
@@ -528,8 +530,7 @@ The approved migration sequence and current status are:
 
 | Migration | Scope | Status |
 |---|---|---|
-| V1–V14 | Database foundation, multi-tenant architecture, document versioning and ingestion relationships, conversations, citations, and AI usage-log table | Implemented and validated |
-| V15 | Final schema review, indexes, constraints, and safeguards | Planned; next |
+| V1–V15 | Database foundation, multi-tenant architecture, document versioning and ingestion relationships, conversations, citations, AI usage-log table, final indexes, and integrity safeguards | Implemented and validated |
 
 ### Migration requirements
 
@@ -545,11 +546,27 @@ The approved migration sequence and current status are:
 - Avoid destructive changes unless explicitly justified and approved.
 - Consider existing data when adding NOT NULL constraints or changing foreign keys.
 
-There is currently no application data expected in the database, but migrations should still be designed carefully and should not rely on destructive shortcuts.
+The verified database currently contains no application rows in any of the 13 application tables. Migrations must still be designed carefully and must not rely on destructive shortcuts.
 
 ## 14. Indexing Strategy
 
-The initial schema should include indexes for common relationships and access patterns.
+The implemented schema includes indexes for common relationships and access patterns. V15 added these 11 indexes (definitions verified in PostgreSQL 17.12):
+
+| Index | Definition |
+|---|---|
+| `idx_organizations_created_by_user_id` | `organizations (created_by_user_id)` |
+| `idx_organization_members_added_by_user_id` | `organization_members (added_by_user_id)` |
+| `idx_workspace_members_added_by_user_id` | `workspace_members (added_by_user_id) WHERE added_by_user_id IS NOT NULL` |
+| `idx_documents_created_by_user_id` | `documents (created_by_user_id) WHERE created_by_user_id IS NOT NULL` |
+| `idx_document_versions_uploaded_by` | `document_versions (uploaded_by) WHERE uploaded_by IS NOT NULL` |
+| `idx_conversations_user_updated_at` | `conversations (user_id, updated_at DESC, id DESC)` |
+| `idx_ai_usage_logs_organization_created_at` | `ai_usage_logs (organization_id, created_at) WHERE organization_id IS NOT NULL` |
+| `idx_ai_usage_logs_workspace_created_at` | `ai_usage_logs (workspace_id, created_at) WHERE workspace_id IS NOT NULL` |
+| `idx_ai_usage_logs_user_created_at` | `ai_usage_logs (user_id, created_at) WHERE user_id IS NOT NULL` |
+| `idx_ai_usage_logs_created_at` | `ai_usage_logs (created_at)` |
+| `idx_ai_usage_logs_message_id` | `ai_usage_logs (message_id) WHERE message_id IS NOT NULL` |
+
+The live index inventory contains 44 indexes in total: 42 on application tables and two on `flyway_schema_history`, including primary-key and unique indexes. Index creation on the currently empty tables establishes schema structures; it does not demonstrate a performance improvement. Vector indexing remains deferred until retrieval queries exist and performance testing establishes an appropriate index and operator strategy.
 
 Expected areas include:
 
@@ -592,6 +609,6 @@ After a migration:
 
 ## 16. Design Status
 
-This document records both the approved target database design and the implemented schema. The approved target architecture contains 13 application tables, all implemented by V1–V14. V15 remains planned for final schema review, indexes, constraints, and safeguards. Backend authorization for private conversations, assistant-only citation validation, same-workspace citation validation, AI provider integration, and usage collection are not implemented by these database migrations; the schema supplies database structures and constraints only. Existing retention-policy discrepancies and foreign-key restrictions described in Section 4.1 remain unresolved and must be considered by any future deletion workflow.
+This document records both the approved target database design and the implemented schema. All 13 application tables and all 15 Flyway migrations are implemented and validated. Backend authorization for private conversations, assistant-only citation validation, same-workspace citation validation, AI provider integration, and usage collection are not implemented by these database migrations; the schema supplies database structures and constraints only. Existing retention-policy discrepancies and foreign-key restrictions described in Section 4.1 remain unresolved and must be considered by any future deletion workflow.
 
 Determine the next migration version dynamically from migration files and live Flyway history before database work.

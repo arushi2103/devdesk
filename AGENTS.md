@@ -62,12 +62,13 @@ Inspect the actual repository before relying on this structure. Do not assume th
 
 - PostgreSQL 17 with pgvector is the primary database.
 - Flyway is the source of truth for database schema changes.
+- The database foundation has been implemented through V1–V15 and contains the 13 approved application tables. This is a verified milestone, not a standing assumption about future database state.
 - Never hardcode a current or next Flyway migration version as a standing rule in `AGENTS.md`.
 - Project documentation may record verified migration status, but before any database change inspect migration filenames and live Flyway schema history and determine the current and next versions dynamically; documentation is not the source of truth for that decision.
 - Never modify a previously applied migration.
 - Implement and validate one migration at a time through a new, sequential Flyway migration file.
-- Follow the inspect → propose → review → explicit approval → implement → validate workflow for database changes. Do not create or apply a migration before approval.
-- After each successfully validated migration, update `docs/database-design.md` and `docs/project-blueprint.md`.
+- Follow the inspect → propose → review → explicit approval → implement → validate workflow for database changes. Do not create or apply a migration before approval. Implement one migration at a time and validate every migration against the target database.
+- After each successfully validated migration, update `docs/database-design.md` and `docs/project-blueprint.md` to record verified schema status and distinguish it from application functionality.
 - Keep migration implementation and documentation updates in separate commits.
 - Project documentation must distinguish implemented database schema and application features from approved or planned functionality. Treat migration files and live schema as the source of truth for database implementation status, and inspect the actual code before claiming application functionality is implemented.
 - The approved target architecture contains 13 application tables.
