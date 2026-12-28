@@ -4,9 +4,9 @@ spring:
     name: devdesk
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/devdesk
-    username: devdesk
-    password: devdesk_local
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -16,7 +16,7 @@ spring:
     properties:
       hibernate:
         jdbc:
-          time_zone: Asia/Calcutta
+          time_zone: Asia/Kolkata
         format_sql: true
 
   flyway:
@@ -24,4 +24,4 @@ spring:
     locations: classpath:db/migration
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
